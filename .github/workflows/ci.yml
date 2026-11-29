@@ -1,0 +1,19 @@
+name: iOS SDK
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  build-and-test:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Build for iOS Simulator
+        run: xcodebuild build -scheme OnConsent -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation
+      - name: Run tests (signing test vectors)
+        run: |
+          DEST=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [0-9A-Za-z ]+ \(' | sed 's/ ($//')
+          xcodebuild test -scheme OnConsent -destination "platform=iOS Simulator,name=${DEST}" -skipPackagePluginValidation
