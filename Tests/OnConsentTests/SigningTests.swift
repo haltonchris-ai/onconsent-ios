@@ -19,7 +19,10 @@ final class SigningTests: XCTestCase {
         let key = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
         XCTAssertEqual(key.publicKey.rawRepresentation.base64EncodedString(), "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=")
         let m = Signing.approvalMessage(requestId: "req_abc123", tool: "book_flight", argsHash: "a1b2c3", amount: "482.00", expiry: 1900000000000, mode: .once)
-        XCTAssertEqual(try key.signature(for: m).base64EncodedString(),
-            "7Bmoc4sAWc6JW/ghln2dnFA5Y4xvSQW/WsK7l8XR1qvVqm+2cShdrU4mZ5q7c07nZQWQHG2YEBAguP5/6KnDBg==")
+        // CryptoKit signs with added randomness, so bytes differ per run. Check validity both ways instead.
+        let serverSig = Data(base64Encoded: "7Bmoc4sAWc6JW/ghln2dnFA5Y4xvSQW/WsK7l8XR1qvVqm+2cShdrU4mZ5q7c07nZQWQHG2YEBAguP5/6KnDBg==")!
+        XCTAssertTrue(key.publicKey.isValidSignature(serverSig, for: m), "the server's signature must verify")
+        let mine = try key.signature(for: m)
+        XCTAssertTrue(key.publicKey.isValidSignature(mine, for: m), "the phone's signature must verify")
     }
 }
